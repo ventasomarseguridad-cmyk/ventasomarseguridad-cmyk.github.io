@@ -6,7 +6,7 @@ Aplicacion web y movil instalable para administrar una granja avicola de gallina
 
 1. Abre `index.html` en un navegador moderno o publica esta carpeta en cualquier hosting estatico.
 2. Registra gallinas, produccion, eventos sanitarios, vacunas, medicamentos, alimento y cuidadores.
-3. Usa `Exportar CSV` o `Respaldo JSON` para sacar la informacion del dispositivo.
+3. Usa `Exportar PDF` o `Respaldo JSON` para sacar la informacion del dispositivo.
 
 ## Instalacion movil
 

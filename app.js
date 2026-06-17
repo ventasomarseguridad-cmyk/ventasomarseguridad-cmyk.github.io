@@ -325,7 +325,7 @@ const views = {
           ${kpi("Anual", sum(state.production, "eggs"), "Historico capturado")}
         </div>
         <div class="toolbar" style="margin-top:16px">
-          <button class="primary-btn" onclick="exportAll()">Exportar CSV</button>
+          <button class="primary-btn" onclick="exportPdf()">Exportar PDF</button>
           <button class="ghost-btn" onclick="window.print()">Imprimir / PDF</button>
           <button class="ghost-btn" onclick="downloadJson()">Respaldo JSON</button>
         </div>
@@ -525,12 +525,149 @@ function drawDashboardCharts() {
   });
 }
 
-function exportAll() {
-  const rows = [
-    ["tabla", "datos_json"],
-    ...Object.entries(state).map(([key, value]) => [key, JSON.stringify(value).replaceAll('"', '""')])
-  ];
-  download("reporte-avicola.csv", rows.map(r => r.map(c => `"${c}"`).join(",")).join("\n"));
+function exportPdf() {
+  const m = metrics();
+  const alerts = buildAlertLines();
+  const lines = [
+    "Avicola ERP - Reporte operativo",
+    `Generado: ${new Date().toLocaleString("es-MX")}`,
+    "",
+    "Resumen general",
+    `Gallinas registradas: ${state.hens.length}`,
+    `Gallinas activas: ${m.active}`,
+    `Gallinas en cuarentena: ${m.quarantine}`,
+    `Gallinas dadas de baja: ${m.down}`,
+    `Produccion de huevo hoy: ${m.dayEggs}`,
+    `Produccion semanal: ${m.weekEggs}`,
+    `Produccion mensual: ${m.monthEggs}`,
+    `Porcentaje de postura: ${m.posture}%`,
+    `Mortalidad acumulada: ${m.mortality}%`,
+    `Consumo diario de alimento: ${m.feedDaily} kg`,
+    "",
+    "Alertas principales",
+    ...(alerts.length ? alerts : ["Sin alertas criticas con los datos actuales."]),
+    "",
+    "Gallinas registradas",
+    ...state.hens.slice(0, 40).map(h => `${h.ring} | ${h.lot || "-"} | ${h.breed || "-"} | ${h.health || "-"} | ${h.productive || "-"} | ${h.location || "-"}`),
+    state.hens.length > 40 ? `... ${state.hens.length - 40} gallinas adicionales` : "",
+    "",
+    "Produccion reciente",
+    ...state.production.slice(-25).reverse().map(p => `${p.date} | ${p.scope}: ${p.target} | ${p.eggs} huevos | ${p.responsible || "-"}`),
+    "",
+    "Vacunacion",
+    ...state.vaccines.slice(0, 25).map(v => `${v.vaccine} | aplicada ${v.date || "-"} | proxima ${v.next || "-"} | ${v.lot || "-"} | ${v.hens || "-"}`),
+    "",
+    "Medicamentos",
+    ...state.meds.slice(0, 25).map(x => `${x.product} | existencia ${stock(x)} | caducidad ${x.expiry || "-"} | minimo ${x.min || 0}`),
+    "",
+    "Alimento",
+    ...state.feed.slice(0, 25).map(x => `${x.type} | existencia ${stock(x)} kg | consumo diario ${x.daily || 0} kg | proveedor ${x.supplier || "-"}`),
+    "",
+    "Cuidadores",
+    ...state.caregivers.map(c => `${c.name} | ${c.role || "-"} | ${c.shift || "-"} | ${c.activities || "-"}`)
+  ].filter(line => line !== "");
+
+  downloadPdf("reporte-avicola.pdf", createPdf(lines));
+}
+
+function buildAlertLines() {
+  const m = metrics();
+  const alerts = [];
+  if (m.mortality >= 8) alerts.push(`Mortalidad alta: ${m.mortality}%. Revisar bajas y causas.`);
+  if (m.posture < 70 && m.active) alerts.push(`Postura baja: ${m.posture}%.`);
+  state.vaccines.filter(v => daysUntil(v.next) <= 15).forEach(v => alerts.push(`Vacuna proxima: ${v.vaccine} el ${v.next}.`));
+  state.meds.filter(x => daysUntil(x.expiry) <= 30 || stock(x) <= Number(x.min)).forEach(x => alerts.push(`Medicamento critico: ${x.product}, existencia ${stock(x)}, caduca ${x.expiry}.`));
+  state.feed.filter(x => stock(x) <= Number(x.min)).forEach(x => alerts.push(`Alimento bajo: ${x.type}, existencia ${stock(x)} kg.`));
+  return alerts;
+}
+
+function createPdf(sourceLines) {
+  const pageWidth = 612;
+  const pageHeight = 792;
+  const left = 46;
+  const top = 746;
+  const lineHeight = 14;
+  const maxChars = 86;
+  const lines = sourceLines.flatMap(line => wrapPdfLine(line, maxChars));
+  const pages = [];
+  for (let i = 0; i < lines.length; i += 48) pages.push(lines.slice(i, i + 48));
+
+  const objects = [];
+  const addObject = body => {
+    objects.push(body);
+    return objects.length;
+  };
+
+  const catalogId = addObject("<< /Type /Catalog /Pages 2 0 R >>");
+  const pagesId = addObject("");
+  const fontId = addObject("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>");
+  const pageIds = [];
+
+  pages.forEach(pageLines => {
+    const content = [
+      "BT",
+      `/F1 10 Tf`,
+      `${lineHeight} TL`,
+      `${left} ${top} Td`,
+      ...pageLines.map((line, index) => `${index ? "T*" : ""} (${pdfEscape(line)}) Tj`),
+      "ET"
+    ].join("\n");
+    const contentId = addObject(`<< /Length ${content.length} >>\nstream\n${content}\nendstream`);
+    const pageId = addObject(`<< /Type /Page /Parent ${pagesId} 0 R /MediaBox [0 0 ${pageWidth} ${pageHeight}] /Resources << /Font << /F1 ${fontId} 0 R >> >> /Contents ${contentId} 0 R >>`);
+    pageIds.push(pageId);
+  });
+
+  objects[pagesId - 1] = `<< /Type /Pages /Kids [${pageIds.map(id => `${id} 0 R`).join(" ")}] /Count ${pageIds.length} >>`;
+
+  let pdf = "%PDF-1.4\n";
+  const offsets = [0];
+  objects.forEach((body, index) => {
+    offsets.push(pdf.length);
+    pdf += `${index + 1} 0 obj\n${body}\nendobj\n`;
+  });
+  const xref = pdf.length;
+  pdf += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n`;
+  offsets.slice(1).forEach(offset => {
+    pdf += `${String(offset).padStart(10, "0")} 00000 n \n`;
+  });
+  pdf += `trailer\n<< /Size ${objects.length + 1} /Root ${catalogId} 0 R >>\nstartxref\n${xref}\n%%EOF`;
+  return new Blob([pdf], { type: "application/pdf" });
+}
+
+function wrapPdfLine(line, maxChars) {
+  const clean = sanitizePdfText(String(line || ""));
+  if (clean.length <= maxChars) return [clean];
+  const words = clean.split(" ");
+  const wrapped = [];
+  let current = "";
+  words.forEach(word => {
+    const next = current ? `${current} ${word}` : word;
+    if (next.length > maxChars) {
+      if (current) wrapped.push(current);
+      current = word;
+    } else {
+      current = next;
+    }
+  });
+  if (current) wrapped.push(current);
+  return wrapped;
+}
+
+function sanitizePdfText(text) {
+  return text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^\x20-\x7E]/g, " ");
+}
+
+function pdfEscape(text) {
+  return sanitizePdfText(text).replace(/\\/g, "\\\\").replace(/\(/g, "\\(").replace(/\)/g, "\\)");
+}
+
+function downloadPdf(filename, blob) {
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = filename;
+  link.click();
+  URL.revokeObjectURL(url);
 }
 
 function downloadJson() {
@@ -547,7 +684,7 @@ function download(filename, text) {
   URL.revokeObjectURL(url);
 }
 
-document.querySelector("#exportBtn").addEventListener("click", exportAll);
+document.querySelector("#exportBtn").addEventListener("click", exportPdf);
 document.querySelector("#menuToggle").addEventListener("click", () => document.querySelector(".sidebar").classList.toggle("open"));
 window.addEventListener("resize", () => requestAnimationFrame(drawDashboardCharts));
 
