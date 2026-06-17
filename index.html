@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#2f6f55">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Avicola ERP">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <title>Granja Avicola ERP</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.svg">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="shell">
+    <aside class="sidebar" aria-label="Navegacion principal">
+      <div class="brand">
+        <div class="brand-mark">GA</div>
+        <div>
+          <strong>Avicola ERP</strong>
+          <span>Trazabilidad integral</span>
+        </div>
+      </div>
+      <nav id="nav" class="nav"></nav>
+      <div class="sidebar-card">
+        <span class="eyebrow">Modo campo</span>
+        <strong>Sin internet</strong>
+        <p>Los registros se guardan en este dispositivo y pueden exportarse a CSV.</p>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <button class="icon-btn menu-toggle" id="menuToggle" aria-label="Abrir menu">☰</button>
+        <div>
+          <p class="eyebrow">Administracion integral</p>
+          <h1 id="pageTitle">Dashboard</h1>
+        </div>
+        <div class="top-actions">
+          <button class="ghost-btn" id="seedBtn">Datos demo</button>
+          <button class="primary-btn" id="exportBtn">Exportar CSV</button>
+        </div>
+      </header>
+
+      <section class="farm-strip" aria-label="Resumen visual de la granja">
+        <div class="farm-visual" aria-hidden="true">
+          <div class="sun"></div>
+          <div class="coop"></div>
+          <div class="field-row row-a"></div>
+          <div class="field-row row-b"></div>
+          <div class="hen-dot dot-1"></div>
+          <div class="hen-dot dot-2"></div>
+          <div class="hen-dot dot-3"></div>
+        </div>
+        <div class="strip-copy">
+          <span class="eyebrow">Operacion viva</span>
+          <strong id="stripMetric">0 gallinas activas</strong>
+          <p id="stripText">Registra aves, huevos, alimento, vacunas y eventos sanitarios desde una sola consola.</p>
+        </div>
+      </section>
+
+      <section id="alerts" class="alerts" aria-live="polite"></section>
+
+      <section id="view"></section>
+    </main>
+  </div>
+
+  <template id="kpiTemplate">
+    <article class="kpi-card">
+      <span></span>
+      <strong></strong>
+      <small></small>
+    </article>
+  </template>
+
+  <script src="app.js"></script>
+  <script>
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js"));
+    }
+  </script>
+</body>
+</html>

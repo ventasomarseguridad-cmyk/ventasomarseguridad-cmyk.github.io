@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Avicola ERP">
+  <rect width="512" height="512" rx="96" fill="#2f6f55"/>
+  <circle cx="382" cy="126" r="42" fill="#f6c85f"/>
+  <path d="M104 336h304v72H104z" fill="#d9e6b7"/>
+  <path d="M142 228l114-88 114 88v136H142z" fill="#b35642"/>
+  <path d="M112 232l144-112 144 112-30 38-114-88-114 88z" fill="#783d32"/>
+  <rect x="226" y="274" width="60" height="90" rx="10" fill="#513229"/>
+  <path d="M154 390c54-34 153-34 204 0" fill="none" stroke="#f6c85f" stroke-width="24" stroke-linecap="round"/>
+  <text x="256" y="98" text-anchor="middle" font-family="Arial, sans-serif" font-size="54" font-weight="800" fill="#fffdf8">GA</text>
+</svg>
