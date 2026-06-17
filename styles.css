@@ -133,6 +133,17 @@ h1 {
   gap: 10px;
   flex-wrap: wrap;
   justify-content: flex-end;
+  align-items: center;
+}
+
+.partner-logo {
+  width: 112px;
+  height: 42px;
+  object-fit: contain;
+  padding: 5px 8px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #fff;
 }
 
 .primary-btn, .ghost-btn, .danger-btn, .icon-btn {
@@ -532,6 +543,7 @@ textarea {
 
 @media (max-width: 560px) {
   .topbar { flex-wrap: wrap; }
+  .partner-logo { width: 98px; height: 40px; }
   .kpi-grid, .three-col { grid-template-columns: 1fr; }
   .primary-btn, .ghost-btn, .danger-btn { flex: 1 1 auto; }
   .farm-visual { min-height: 130px; }

@@ -5,6 +5,7 @@ const ASSETS = [
   "./styles.css",
   "./app.js",
   "./manifest.webmanifest",
+  "./assets/tech-monkey-logo.jpg",
   "./icons/icon.svg",
   "./icons/apple-touch-icon.svg"
 ];
