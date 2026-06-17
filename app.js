@@ -41,63 +41,6 @@ function saveState() {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
 }
 
-function seedDemo() {
-  const breeds = ["Hy-Line Brown", "Lohmann Brown", "Rhode Island", "Plymouth Rock"];
-  const lots = ["Lote A", "Lote B", "Lote C"];
-  state = structuredClone(initialData);
-  state.hens = Array.from({ length: 36 }, (_, index) => {
-    const active = index < 30;
-    return {
-      id: uid(),
-      ring: `G${String(index + 1).padStart(4, "0")}`,
-      birth: `2025-${String((index % 9) + 1).padStart(2, "0")}-12`,
-      entry: `2025-${String((index % 7) + 2).padStart(2, "0")}-01`,
-      lot: lots[index % lots.length],
-      breed: breeds[index % breeds.length],
-      initialWeight: 1.25 + (index % 5) * .08,
-      currentWeight: 1.65 + (index % 6) * .07,
-      health: index % 17 === 0 ? "Cuarentena" : active ? "Sana" : "Baja",
-      productive: index % 11 === 0 ? "Baja postura" : active ? "Activa" : "Inactiva",
-      location: index % 2 ? "Galpon Norte" : "Galpon Sur",
-      notes: index % 17 === 0 ? "Observacion preventiva" : "Sin novedades"
-    };
-  });
-  const today = new Date();
-  state.production = Array.from({ length: 35 }, (_, i) => {
-    const day = new Date(today);
-    day.setDate(today.getDate() - (34 - i));
-    return {
-      id: uid(),
-      date: iso(day),
-      scope: i % 5 === 0 ? "Gallina" : "Lote",
-      target: i % 5 === 0 ? state.hens[i % state.hens.length].ring : lots[i % lots.length],
-      eggs: Math.max(15, 27 + Math.round(Math.sin(i / 2) * 7) + (i % 6)),
-      responsible: i % 2 ? "Cuidador 1" : "Cuidador 2",
-      notes: ""
-    };
-  });
-  state.health = [
-    { id: uid(), date: iso(today), ring: "G0017", diagnosis: "Revision por letargo", treatment: "Observacion y vitaminas", vet: "MVZ externo", status: "En seguimiento" }
-  ];
-  state.vaccines = [
-    { id: uid(), vaccine: "Newcastle", date: offsetDate(-24), next: offsetDate(36), dose: "0.5 ml", responsible: "Cuidador 2", lot: "Lote A", hens: "G0001-G0012" },
-    { id: uid(), vaccine: "Bronquitis infecciosa", date: offsetDate(-68), next: offsetDate(8), dose: "Spray", responsible: "Cuidador 1", lot: "Lote B", hens: "G0013-G0024" }
-  ];
-  state.meds = [
-    { id: uid(), product: "Vitaminas AD3E", brand: "AgroVet", lot: "MED-14", buyDate: offsetDate(-30), expiry: offsetDate(20), inQty: 12, outQty: 3, min: 4 },
-    { id: uid(), product: "Antibiotico soluble", brand: "BioFarm", lot: "AB-22", buyDate: offsetDate(-55), expiry: offsetDate(110), inQty: 8, outQty: 6, min: 3 }
-  ];
-  state.feed = [
-    { id: uid(), type: "Postura 16%", supplier: "NutriCampo", inQty: 420, outQty: 185, min: 80, daily: 18 },
-    { id: uid(), type: "Maiz quebrado", supplier: "Molino Local", inQty: 150, outQty: 116, min: 50, daily: 6 }
-  ];
-  state.movements = [
-    { id: uid(), date: offsetDate(-90), time: "08:30", type: "Alta", cause: "Compra", responsible: "Cuidador 1", qty: 36, notes: "Ingreso inicial" }
-  ];
-  saveState();
-  render();
-}
-
 function iso(date) {
   return date.toISOString().slice(0, 10);
 }
@@ -604,7 +547,6 @@ function download(filename, text) {
   URL.revokeObjectURL(url);
 }
 
-document.querySelector("#seedBtn").addEventListener("click", seedDemo);
 document.querySelector("#exportBtn").addEventListener("click", exportAll);
 document.querySelector("#menuToggle").addEventListener("click", () => document.querySelector(".sidebar").classList.toggle("open"));
 window.addEventListener("resize", () => requestAnimationFrame(drawDashboardCharts));
